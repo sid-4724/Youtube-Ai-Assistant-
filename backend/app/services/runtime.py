@@ -2,9 +2,10 @@ import asyncio
 import re
 import secrets
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import httpx
 from langchain_core.documents import Document
@@ -18,7 +19,7 @@ from app.rag.chunking import transcript_to_documents
 from app.rag.embeddings import load_embeddings
 from app.services.transcripts import Transcript, TranscriptUnavailable, YouTubeTranscriptLoader
 
-FOLLOW_UP_RE = re.compile(r"\b(it|that|this|they|them|he|she|the example|the instructor|what about|why is that|explain further)\b", re.I)
+FOLLOW_UP_RE = re.compile(r"\b(it|that|this|they|them|he|she|the example|the instructor|what about|why is that|explain further)\b", re.IGNORECASE)
 
 
 class AssistantError(Exception):
@@ -134,7 +135,7 @@ class AssistantRuntime:
                 "language": None,
                 "error": {"code": "transcript_unavailable", "message": str(exc)},
             }
-        except Exception as exc:  # expose a useful, bounded local error instead of a fake response
+        except Exception as exc:  # noqa: BLE001 - report any worker failure to status pollers
             self._statuses[video_id] = {
                 "video_id": video_id,
                 "status": "error",
@@ -314,7 +315,7 @@ class AssistantRuntime:
                 ],
             )
             return rewritten[:1000] or question
-        except Exception:
+        except Exception:  # noqa: BLE001 - optional rewrite must allow fallback
             # A failed rewrite does not make the original question disappear.
             return question
 

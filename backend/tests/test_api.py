@@ -1,10 +1,10 @@
 from fastapi.testclient import TestClient
 from langchain_core.documents import Document
+from test_runtime import FakeChat, make_runtime
 
 from app.main import app
 from app.services.runtime import PreparedVideo
 from app.services.transcripts import normalize_snippets
-from test_runtime import FakeChat, make_runtime
 
 
 def test_api_validation_errors_health_and_session_chat(tmp_path, lexical_embeddings):

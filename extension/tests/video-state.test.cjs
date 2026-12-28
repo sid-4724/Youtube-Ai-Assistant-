@@ -47,3 +47,10 @@ test("video navigation resets video-scoped state once per actual video change", 
   assert.equal(state.videoId, "lmnopqrstuv");
   assert.equal(state.sessionId, "");
 });
+
+test("Chrome permits YouTube to load the shadow DOM stylesheet", () => {
+  const manifest = require("../manifest.json");
+  const rule = manifest.web_accessible_resources.find(entry =>
+    entry.resources.includes("content/styles.css"));
+  assert.deepEqual(rule.matches, manifest.content_scripts[0].matches);
+});

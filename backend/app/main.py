@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import get_settings
 from app.models.schemas import (
+    VIDEO_ID_PATTERN,
     ChatRequest,
     ChatResponse,
     HealthResponse,
@@ -20,7 +21,6 @@ from app.models.schemas import (
     SessionResponse,
     SummaryRequest,
     SummaryResponse,
-    VIDEO_ID_PATTERN,
 )
 from app.services.runtime import AssistantError, AssistantRuntime
 
