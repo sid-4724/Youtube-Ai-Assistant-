@@ -44,3 +44,9 @@ These small-fixture timings are not representative of real transcript length, se
 - Real Hugging Face model download/inference: unit and evaluation tests deliberately use local deterministic embeddings.
 - Real Ollama chat or summary generation: Ollama is not installed; the outage path is covered with a deterministic failure test.
 - Browser end-to-end UI and player seeking: Chrome/Chromium is not installed. Video-ID and state transitions are unit-tested in Node, but player integration still needs a manual Chrome check.
+
+## Sidebar regression checks
+
+Run `node --test extension/tests/*.cjs` to check URL handling, session resets and stylesheet permissions.
+With Python Playwright installed, run `python extension/tests/navigation.py` from the repository root.
+It uses Chromium on PATH or Playwright's bundled Chromium. The test injects the content scripts into a simulated YouTube page, holds a chat response, switches videos twice and then releases the old response. The new chat must stay empty. This test mocks Chrome messaging and does not exercise live YouTube or Ollama.

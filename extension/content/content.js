@@ -97,7 +97,7 @@
 
   function setBusy(busy) {
     state.busy = busy;
-    shadow.querySelectorAll(".send, .search-form button, .summary-button, .make-notes").forEach((button) => {
+    shadow.querySelectorAll(".clear-chat, .send, .search-form button, .summary-button, .make-notes").forEach((button) => {
       button.disabled = busy || !state.ready;
     });
     shadow.querySelectorAll(".chat-form textarea, .search-form input").forEach((input) => { input.disabled = busy || !state.ready; });
@@ -259,11 +259,13 @@
     state.ready = false;
     setBusy(true);
     setProgress("Connecting to the local assistant…");
+    const { visit, videoId: expectedVideo } = state;
     const started = await api("/api/videos/initialize", "POST", {
       video_id: state.videoId,
       languages: ["en"],
       force
     });
+    if (visit !== state.visit) return false;
     if (!started.ok) {
       setProgress("");
       showError(started.error || "Could not initialize this video.");
@@ -271,7 +273,6 @@
       return false;
     }
 
-    const expectedVideo = state.videoId;
     let status = started.data;
     for (let attempt = 0; attempt < 240 && expectedVideo === state.videoId; attempt += 1) {
       if (status.status === "ready") break;
@@ -283,7 +284,9 @@
       }
       setProgress(status.message || "Processing transcript…");
       await new Promise((resolve) => setTimeout(resolve, 1250));
+      if (visit !== state.visit) return false;
       const polled = await api(`/api/videos/${encodeURIComponent(expectedVideo)}/status`);
+      if (visit !== state.visit) return false;
       if (!polled.ok) {
         setProgress("");
         showError(polled.error || "Could not read video processing status.");
@@ -302,6 +305,7 @@
 
     if (!state.sessionId) {
       const session = await api("/api/sessions", "POST", { video_id: state.videoId });
+      if (visit !== state.visit) return false;
       if (!session.ok) {
         setProgress("");
         showError(session.error || "Could not start a chat session.");
@@ -313,7 +317,7 @@
     state.ready = true;
     setProgress(`Ready · ${status.chunk_count || 0} passages indexed`);
     setBusy(false);
-    window.setTimeout(() => { if (state.ready) setProgress(""); }, 4000);
+    window.setTimeout(() => { if (visit === state.visit && !state.busy && state.ready) setProgress(""); }, 4000);
     return true;
   }
 
@@ -328,7 +332,9 @@
     setProgress("");
     clearError();
     renderMessages();
-    setBusy(true);
+    $("#yta-question").value = "";
+    $(".search-form input").value = "";
+    setBusy(false);
     if (panel.hidden) {
       // The player page stays untouched until a user opens the assistant.
       return;
@@ -339,7 +345,7 @@
   launcher.addEventListener("click", () => {
     panel.hidden = false;
     launcher.hidden = true;
-    if (!state.ready) ensureVideo();
+    if (!state.ready && !state.busy) ensureVideo();
     showTab(state.activeTab);
     $("#yta-question").focus();
   });
@@ -372,11 +378,13 @@
     addMessage("user", question);
     setBusy(true);
     setProgress("Searching the transcript and preparing an answer…");
+    const { visit } = state;
     const response = await api(`/api/videos/${encodeURIComponent(state.videoId)}/ask`, "POST", {
       video_id: state.videoId,
       session_id: state.sessionId,
       question
     });
+    if (visit !== state.visit) return;
     setProgress("");
     setBusy(false);
     if (!response.ok) {
@@ -387,9 +395,13 @@
   });
 
   $(".clear-chat").addEventListener("click", async () => {
+    if (state.busy) return;
+    const { visit } = state;
+    setBusy(true);
     if (state.sessionId) {
       await api(`/api/sessions/${encodeURIComponent(state.sessionId)}?video_id=${encodeURIComponent(state.videoId)}`, "DELETE");
     }
+    if (visit !== state.visit) return;
     state.sessionId = "";
     state.messages = [];
     renderMessages();
@@ -416,11 +428,13 @@
     setBusy(true);
     clearError();
     setProgress("Searching indexed transcript passages…");
+    const { visit } = state;
     const response = await api(`/api/videos/${encodeURIComponent(state.videoId)}/search`, "POST", {
       video_id: state.videoId,
       query,
       limit: 5
     });
+    if (visit !== state.visit) return;
     setBusy(false);
     setProgress("");
     if (!response.ok) {
@@ -437,10 +451,12 @@
     setBusy(true);
     clearError();
     setProgress("Reading transcript summaries…");
+    const { visit } = state;
     const response = await api(`/api/videos/${encodeURIComponent(state.videoId)}/summarize`, "POST", {
       video_id: state.videoId,
       kind
     });
+    if (visit !== state.visit) return;
     setBusy(false);
     setProgress("");
     if (!response.ok) {

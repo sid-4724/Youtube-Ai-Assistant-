@@ -15,6 +15,8 @@
   function transitionVideo(state, href) {
     const videoId = extractVideoId(href);
     if (state.videoId === videoId) return false;
+    // Even a return to the same video starts a new visit.
+    state.visit = Symbol(videoId);
     state.videoId = videoId;
     state.sessionId = "";
     state.messages = [];
